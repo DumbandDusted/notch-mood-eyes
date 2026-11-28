@@ -30,6 +30,8 @@
  */
 
 @theme inline {
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -70,29 +72,51 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-notch: var(--notch);
+  --color-notch-ink: var(--notch-ink);
+  --color-aura-angry-hot: var(--aura-angry-hot);
+  --color-aura-angry-deep: var(--aura-angry-deep);
+  --color-aura-crying: var(--aura-crying);
+  --color-aura-crying-deep: var(--aura-crying-deep);
+  --color-aura-love: var(--aura-love);
+  --color-aura-shock: var(--aura-shock);
+  --color-aura-whistle: var(--aura-whistle);
+  --color-aura-crown: var(--aura-crown);
+  --color-aura-blep: var(--aura-blep);
 }
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
+  --background: oklch(0.955 0.008 255);
+  --foreground: oklch(0.18 0.018 260);
+  --card: oklch(0.985 0.004 255);
+  --card-foreground: oklch(0.18 0.018 260);
+  --popover: oklch(0.985 0.004 255);
+  --popover-foreground: oklch(0.18 0.018 260);
+  --primary: oklch(0.14 0.01 260);
+  --primary-foreground: oklch(0.98 0.003 255);
+  --secondary: oklch(0.915 0.01 255);
+  --secondary-foreground: oklch(0.2 0.016 260);
+  --muted: oklch(0.92 0.009 255);
+  --muted-foreground: oklch(0.46 0.02 258);
+  --accent: oklch(0.9 0.014 255);
+  --accent-foreground: oklch(0.18 0.018 260);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
+  --border: oklch(0.87 0.012 255);
+  --input: oklch(0.87 0.012 255);
+  --ring: oklch(0.55 0.04 260);
+  --notch: oklch(0.06 0.004 260);
+  --notch-ink: oklch(0.985 0.002 260);
+  --aura-angry-hot: oklch(0.68 0.22 38);
+  --aura-angry-deep: oklch(0.55 0.24 22);
+  --aura-crying: oklch(0.74 0.16 218);
+  --aura-crying-deep: oklch(0.58 0.17 240);
+  --aura-love: oklch(0.66 0.26 342);
+  --aura-shock: oklch(0.82 0.17 198);
+  --aura-whistle: oklch(0.62 0.23 292);
+  --aura-crown: oklch(0.82 0.16 84);
+  --aura-blep: oklch(0.72 0.2 12);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -152,5 +176,184 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
   }
+}
+
+@keyframes notch-heat-pulse {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.07, 1.14);
+  }
+}
+
+@keyframes notch-mist-drift {
+  0%, 100% {
+    opacity: 0.65;
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    opacity: 0.92;
+    transform: translateY(4px) scale(1.05);
+  }
+}
+
+@keyframes notch-shock-flash {
+  0% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+  35% {
+    opacity: 0.45;
+    transform: scale(1.02);
+  }
+  65% {
+    opacity: 0.98;
+    transform: scale(1.11);
+  }
+  100% {
+    opacity: 0.75;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes notch-love-glow {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes notch-tear-drop {
+  0% {
+    transform: translateY(0px) scaleY(0.85);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(11px) scaleY(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes notch-spiral-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes notch-angry-shake {
+  0%, 100% {
+    transform: translate(0px, 0px);
+  }
+  25% {
+    transform: translate(-1.2px, 0.5px);
+  }
+  50% {
+    transform: translate(1.2px, -0.5px);
+  }
+  75% {
+    transform: translate(-0.8px, -0.4px);
+  }
+}
+
+@keyframes notch-blep-wiggle {
+  0%, 100% {
+    transform: translateY(0px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(1.4px) rotate(4deg);
+  }
+}
+
+@keyframes notch-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes notch-vein-throb {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+}
+
+.animate-notch-heat {
+  animation: notch-heat-pulse 1.15s ease-in-out infinite;
+}
+
+.animate-notch-mist {
+  animation: notch-mist-drift 2.6s ease-in-out infinite;
+}
+
+.animate-notch-shock {
+  animation: notch-shock-flash 0.55s ease-out infinite;
+}
+
+.animate-notch-love {
+  animation: notch-love-glow 1.5s ease-in-out infinite;
+}
+
+.animate-notch-tear {
+  animation: notch-tear-drop 1.05s ease-in infinite;
+}
+
+.animate-notch-tear-delayed {
+  animation: notch-tear-drop 1.05s ease-in 0.48s infinite;
+}
+
+.animate-notch-spiral {
+  animation: notch-spiral-spin 1.6s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-notch-spiral-reverse {
+  animation: notch-spiral-spin 1.6s linear reverse infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-notch-angry {
+  animation: notch-angry-shake 0.18s linear infinite;
+}
+
+.animate-notch-blep {
+  animation: notch-blep-wiggle 0.9s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: top center;
+}
+
+.animate-notch-float {
+  animation: notch-float 1.8s ease-in-out infinite;
+}
+
+.animate-notch-vein {
+  animation: notch-vein-throb 0.65s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
 }
