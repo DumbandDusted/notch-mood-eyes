@@ -4,6 +4,7 @@ import { NotchFace } from "@/components/NotchFace";
 
 interface NotchCompanionProps {
   emotion: NotchEmotionId;
+  side: "right" | "left";
   locked: boolean;
   onTriggerEmotion: (emotion: NotchEmotionId, gestureLabel: string, temporaryMs?: number) => void;
   onToggleNeutralStyle: () => void;
@@ -16,10 +17,10 @@ function AuraBackdrop({ aura }: { aura: AuraKind }) {
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-6 -top-1 -bottom-5 rounded-b-[28px] blur-xl animate-notch-heat"
+        className="pointer-events-none absolute -inset-x-4 -top-1 -bottom-4 rounded-b-[22px] blur-lg animate-notch-heat"
         style={{
           background:
-            "radial-gradient(ellipse at 50% 25%, var(--aura-angry-hot) 0%, var(--aura-angry-deep) 58%, transparent 82%)",
+            "radial-gradient(ellipse at 50% 30%, var(--aura-angry-hot) 0%, var(--aura-angry-deep) 58%, transparent 82%)",
         }}
       />
     );
@@ -29,10 +30,10 @@ function AuraBackdrop({ aura }: { aura: AuraKind }) {
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-7 -top-1 -bottom-6 rounded-b-[32px] blur-xl animate-notch-mist"
+        className="pointer-events-none absolute -inset-x-4 -top-1 -bottom-5 rounded-b-[24px] blur-lg animate-notch-mist"
         style={{
           background:
-            "radial-gradient(ellipse at 50% 30%, var(--aura-crying) 0%, var(--aura-crying-deep) 55%, transparent 82%)",
+            "radial-gradient(ellipse at 50% 35%, var(--aura-crying) 0%, var(--aura-crying-deep) 55%, transparent 82%)",
         }}
       />
     );
@@ -42,7 +43,7 @@ function AuraBackdrop({ aura }: { aura: AuraKind }) {
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-6 -top-1 -bottom-5 rounded-b-[28px] blur-xl animate-notch-love"
+        className="pointer-events-none absolute -inset-x-4 -top-1 -bottom-4 rounded-b-[22px] blur-lg animate-notch-love"
         style={{
           background: "radial-gradient(ellipse at 50% 28%, var(--aura-love) 0%, transparent 78%)",
         }}
@@ -54,7 +55,7 @@ function AuraBackdrop({ aura }: { aura: AuraKind }) {
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-7 -top-1 -bottom-6 rounded-b-[28px] blur-lg animate-notch-shock"
+        className="pointer-events-none absolute -inset-x-4 -top-1 -bottom-4 rounded-b-[22px] blur-md animate-notch-shock"
         style={{
           background: "radial-gradient(ellipse at 50% 28%, var(--aura-shock) 0%, transparent 76%)",
         }}
@@ -65,7 +66,7 @@ function AuraBackdrop({ aura }: { aura: AuraKind }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute -inset-x-6 -top-1 -bottom-5 rounded-b-[28px] blur-xl animate-notch-love"
+      className="pointer-events-none absolute -inset-x-4 -top-1 -bottom-4 rounded-b-[22px] blur-lg animate-notch-love"
       style={{
         background: "radial-gradient(ellipse at 50% 28%, var(--aura-whistle) 0%, transparent 78%)",
       }}
@@ -75,11 +76,12 @@ function AuraBackdrop({ aura }: { aura: AuraKind }) {
 
 export function NotchCompanion({
   emotion,
+  side,
   locked,
   onTriggerEmotion,
   onToggleNeutralStyle,
 }: NotchCompanionProps) {
-  const notchRef = useRef<HTMLDivElement | null>(null);
+  const wingRef = useRef<HTMLDivElement | null>(null);
   const [gaze, setGaze] = useState({ x: 0, y: 0 });
   const [isBlinking, setIsBlinking] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
@@ -94,7 +96,7 @@ export function NotchCompanion({
   const isDraggingRef = useRef(false);
 
   const current = EMOTION_MAP[emotion];
-  const widthPx = 196 + current.wingExpandPx * 2;
+  const wingWidthPx = 78 + current.wingExpandPx;
 
   useEffect(() => {
     const resetIdle = () => {
@@ -108,7 +110,7 @@ export function NotchCompanion({
 
     const handlePointerMove = (e: PointerEvent) => {
       resetIdle();
-      const rect = notchRef.current?.getBoundingClientRect();
+      const rect = wingRef.current?.getBoundingClientRect();
       if (!rect) return;
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
@@ -122,10 +124,10 @@ export function NotchCompanion({
       const now = performance.now();
       const dt = Math.max(16, now - lastMoveRef.current.t);
       const speed = Math.hypot(e.clientX - lastMoveRef.current.x, e.clientY - lastMoveRef.current.y) / dt;
-      const nearNotch = Math.abs(dx) < rect.width * 0.72 && e.clientY < rect.bottom + 24;
+      const nearWing = Math.abs(dx) < rect.width * 0.9 && e.clientY < rect.bottom + 24;
 
-      if (!locked && !isDraggingRef.current && nearNotch && speed > 3.2) {
-        onTriggerEmotion("shock", "Fast flick into notch", 1800);
+      if (!locked && !isDraggingRef.current && nearWing && speed > 3.2) {
+        onTriggerEmotion("shock", "Fast flick into side wing", 1800);
       }
       lastMoveRef.current = { x: e.clientX, y: e.clientY, t: now };
     };
@@ -220,7 +222,7 @@ export function NotchCompanion({
     const absY = Math.abs(dy);
 
     if (dy < -18 && absY > absX) {
-      onTriggerEmotion("crown", "Slide up into notch", 3200);
+      onTriggerEmotion("crown", "Slide up into side wing", 3200);
       return;
     }
     if (dy > 38 && absY > absX) {
@@ -228,7 +230,7 @@ export function NotchCompanion({
       return;
     }
     if (absX > 36) {
-      onTriggerEmotion("whistle", "Slow slide across notch", 3000);
+      onTriggerEmotion("whistle", "Slow slide across wing", 3000);
       return;
     }
 
@@ -247,64 +249,108 @@ export function NotchCompanion({
     if (clickTimesRef.current.length === 2) {
       singleClickTimerRef.current = window.setTimeout(() => {
         clickTimesRef.current = [];
-        onTriggerEmotion("hearts", "Double-click on notch", 3200);
+        onTriggerEmotion("hearts", "Double-click on side wing", 3200);
       }, 220);
       return;
     }
     singleClickTimerRef.current = window.setTimeout(() => {
       clickTimesRef.current = [];
-      onTriggerEmotion("blep", "Single poke on notch", 2600);
+      onTriggerEmotion("blep", "Single poke on side wing", 2600);
     }, 240);
   };
 
+  const isRight = side === "right";
+
   return (
     <div className="fixed inset-x-0 top-0 z-50 flex justify-center pointer-events-none">
-      <div className="relative pointer-events-auto">
-        <AuraBackdrop aura={current.aura} />
-
+      <div className="relative flex h-[38px] items-start">
+        {/* Physical hardware notch dead-zone: always dead center, never renders screen pixels */}
         <div
-          ref={notchRef}
-          role="button"
-          tabIndex={0}
-          aria-label={`Notch companion showing ${current.label}. Click, double-click, hold, slide, or rub to change expressions.`}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMoveOnNotch}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={() => {
-            clearHold();
-            setIsPressed(false);
-            isDraggingRef.current = false;
-          }}
-          onContextMenu={(e) => {
-            e.preventDefault();
-            onToggleNeutralStyle();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              onTriggerEmotion("blep", "Keyboard poke", 2400);
-            }
-          }}
-          style={{ width: `${widthPx}px` }}
-          className="relative flex h-[42px] cursor-grab items-center justify-center rounded-b-[20px] bg-notch px-3 text-notch-ink shadow-md transition-[width,transform] duration-300 ease-out active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-hidden="true"
+          className={`relative z-20 flex h-[38px] w-[144px] items-center justify-center bg-notch sm:w-[164px] ${
+            isRight ? "rounded-bl-[16px]" : "rounded-br-[16px]"
+          }`}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 12 12"
-            className="pointer-events-none absolute top-0 -left-3 h-3 w-3 text-notch"
-          >
-            <path d="M 12 0 L 12 12 C 12 5.4 6.6 0 0 0 Z" fill="currentColor" />
-          </svg>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 12 12"
-            className="pointer-events-none absolute top-0 -right-3 h-3 w-3 text-notch"
-          >
-            <path d="M 0 0 L 0 12 C 0 5.4 5.4 0 12 0 Z" fill="currentColor" />
-          </svg>
+          {isRight ? (
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 12 12"
+              className="pointer-events-none absolute top-0 -left-3 h-3 w-3 text-notch"
+            >
+              <path d="M 12 0 L 12 12 C 12 5.4 6.6 0 0 0 Z" fill="currentColor" />
+            </svg>
+          ) : (
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 12 12"
+              className="pointer-events-none absolute top-0 -right-3 h-3 w-3 text-notch"
+            >
+              <path d="M 0 0 L 0 12 C 0 5.4 5.4 0 12 0 Z" fill="currentColor" />
+            </svg>
+          )}
 
-          <div className={isPressed ? "w-full scale-[0.96] transition-transform duration-100" : "w-full transition-transform duration-150"}>
-            <NotchFace emotion={emotion} gazeX={gaze.x} gazeY={gaze.y} isBlinking={isBlinking} />
+          <span className="h-2.5 w-2.5 rounded-full bg-notch-ink/10 ring-1 ring-notch-ink/15" />
+        </div>
+
+        {/* Tiny software companion wing on the visible screen area beside the physical notch */}
+        <div
+          className={`pointer-events-auto absolute top-0 z-10 ${
+            isRight ? "left-full" : "right-full"
+          }`}
+        >
+          <AuraBackdrop aura={current.aura} />
+
+          <div
+            ref={wingRef}
+            role="button"
+            tabIndex={0}
+            aria-label={`Notch side companion showing ${current.label} on the ${side} of the physical notch. Click, double-click, hold, slide, or rub to change expressions.`}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMoveOnNotch}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={() => {
+              clearHold();
+              setIsPressed(false);
+              isDraggingRef.current = false;
+            }}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              onToggleNeutralStyle();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onTriggerEmotion("blep", "Keyboard poke", 2400);
+              }
+            }}
+            style={{ width: `${wingWidthPx}px` }}
+            className={`relative flex h-[38px] cursor-grab items-center justify-center bg-notch px-1.5 text-notch-ink shadow-md transition-[width,transform] duration-300 ease-out active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              isRight
+                ? "rounded-br-[16px] border-l border-notch-ink/10"
+                : "rounded-bl-[16px] border-r border-notch-ink/10"
+            }`}
+          >
+            {isRight ? (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 12 12"
+                className="pointer-events-none absolute top-0 -right-3 h-3 w-3 text-notch"
+              >
+                <path d="M 0 0 L 0 12 C 0 5.4 5.4 0 12 0 Z" fill="currentColor" />
+              </svg>
+            ) : (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 12 12"
+                className="pointer-events-none absolute top-0 -left-3 h-3 w-3 text-notch"
+              >
+                <path d="M 12 0 L 12 12 C 12 5.4 6.6 0 0 0 Z" fill="currentColor" />
+              </svg>
+            )}
+
+            <div className={isPressed ? "w-full scale-[0.95] transition-transform duration-100" : "w-full transition-transform duration-150"}>
+              <NotchFace emotion={emotion} gazeX={gaze.x} gazeY={gaze.y} isBlinking={isBlinking} />
+            </div>
           </div>
         </div>
       </div>
