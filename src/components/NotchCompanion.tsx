@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { EMOTION_MAP, type AuraKind, type NotchEmotionId } from "@/lib/notch-emotions";
+import { type AuraKind, type NotchEmotionId } from "@/lib/notch-emotions";
+import { getPackEmotion, type NotchPackId } from "@/lib/notch-packs";
 import { NotchFace } from "@/components/NotchFace";
+import { VintageNotchFace } from "@/components/VintageNotchFace";
 
 interface NotchCompanionProps {
+  packId: NotchPackId;
   emotion: NotchEmotionId;
   side: "right" | "left";
   locked: boolean;
@@ -10,7 +13,7 @@ interface NotchCompanionProps {
   onToggleNeutralStyle: () => void;
 }
 
-function AuraBackdrop({ aura }: { aura: AuraKind }) {
+function AuraBackdrop({ aura, isVintage }: { aura: AuraKind; isVintage: boolean }) {
   if (aura === "none") return null;
 
   if (aura === "angry") {
@@ -19,8 +22,9 @@ function AuraBackdrop({ aura }: { aura: AuraKind }) {
         aria-hidden="true"
         className="pointer-events-none absolute -inset-x-4 -top-1 -bottom-4 rounded-b-[22px] blur-lg animate-notch-heat"
         style={{
-          background:
-            "radial-gradient(ellipse at 50% 30%, var(--aura-angry-hot) 0%, var(--aura-angry-deep) 58%, transparent 82%)",
+          background: isVintage
+            ? "radial-gradient(ellipse at 50% 30%, var(--vintage-aura-angry) 0%, var(--vintage-sepia) 58%, transparent 82%)"
+            : "radial-gradient(ellipse at 50% 30%, var(--aura-angry-hot) 0%, var(--aura-angry-deep) 58%, transparent 82%)",
         }}
       />
     );
@@ -32,8 +36,9 @@ function AuraBackdrop({ aura }: { aura: AuraKind }) {
         aria-hidden="true"
         className="pointer-events-none absolute -inset-x-4 -top-1 -bottom-5 rounded-b-[24px] blur-lg animate-notch-mist"
         style={{
-          background:
-            "radial-gradient(ellipse at 50% 35%, var(--aura-crying) 0%, var(--aura-crying-deep) 55%, transparent 82%)",
+          background: isVintage
+            ? "radial-gradient(ellipse at 50% 35%, var(--vintage-aura-crying) 0%, var(--vintage-sepia) 62%, transparent 84%)"
+            : "radial-gradient(ellipse at 50% 35%, var(--aura-crying) 0%, var(--aura-crying-deep) 55%, transparent 82%)",
         }}
       />
     );
@@ -45,7 +50,9 @@ function AuraBackdrop({ aura }: { aura: AuraKind }) {
         aria-hidden="true"
         className="pointer-events-none absolute -inset-x-4 -top-1 -bottom-4 rounded-b-[22px] blur-lg animate-notch-love"
         style={{
-          background: "radial-gradient(ellipse at 50% 28%, var(--aura-love) 0%, transparent 78%)",
+          background: isVintage
+            ? "radial-gradient(ellipse at 50% 28%, var(--vintage-aura-love) 0%, transparent 78%)"
+            : "radial-gradient(ellipse at 50% 28%, var(--aura-love) 0%, transparent 78%)",
         }}
       />
     );
@@ -57,7 +64,9 @@ function AuraBackdrop({ aura }: { aura: AuraKind }) {
         aria-hidden="true"
         className="pointer-events-none absolute -inset-x-4 -top-1 -bottom-4 rounded-b-[22px] blur-md animate-notch-shock"
         style={{
-          background: "radial-gradient(ellipse at 50% 28%, var(--aura-shock) 0%, transparent 76%)",
+          background: isVintage
+            ? "radial-gradient(ellipse at 50% 28%, var(--vintage-aura-shock) 0%, transparent 76%)"
+            : "radial-gradient(ellipse at 50% 28%, var(--aura-shock) 0%, transparent 76%)",
         }}
       />
     );
@@ -68,13 +77,16 @@ function AuraBackdrop({ aura }: { aura: AuraKind }) {
       aria-hidden="true"
       className="pointer-events-none absolute -inset-x-4 -top-1 -bottom-4 rounded-b-[22px] blur-lg animate-notch-love"
       style={{
-        background: "radial-gradient(ellipse at 50% 28%, var(--aura-whistle) 0%, transparent 78%)",
+        background: isVintage
+          ? "radial-gradient(ellipse at 50% 28%, var(--vintage-aura-whistle) 0%, transparent 78%)"
+          : "radial-gradient(ellipse at 50% 28%, var(--aura-whistle) 0%, transparent 78%)",
       }}
     />
   );
 }
 
 export function NotchCompanion({
+  packId,
   emotion,
   side,
   locked,
@@ -95,7 +107,8 @@ export function NotchCompanion({
   const idleTimerRef = useRef<number | null>(null);
   const isDraggingRef = useRef(false);
 
-  const current = EMOTION_MAP[emotion];
+  const isVintage = packId === "vintage-rubberhose";
+  const current = getPackEmotion(packId, emotion);
   const wingWidthPx = 78 + current.wingExpandPx;
 
   useEffect(() => {
@@ -298,7 +311,7 @@ export function NotchCompanion({
             isRight ? "left-full" : "right-full"
           }`}
         >
-          <AuraBackdrop aura={current.aura} />
+          <AuraBackdrop aura={current.aura} isVintage={isVintage} />
 
           <div
             ref={wingRef}
@@ -349,7 +362,11 @@ export function NotchCompanion({
             )}
 
             <div className={isPressed ? "w-full scale-[0.95] transition-transform duration-100" : "w-full transition-transform duration-150"}>
-              <NotchFace emotion={emotion} gazeX={gaze.x} gazeY={gaze.y} isBlinking={isBlinking} />
+              {isVintage ? (
+                <VintageNotchFace emotion={emotion} gazeX={gaze.x} gazeY={gaze.y} isBlinking={isBlinking} />
+              ) : (
+                <NotchFace emotion={emotion} gazeX={gaze.x} gazeY={gaze.y} isBlinking={isBlinking} />
+              )}
             </div>
           </div>
         </div>

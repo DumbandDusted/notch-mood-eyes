@@ -83,6 +83,23 @@
   --color-aura-whistle: var(--aura-whistle);
   --color-aura-crown: var(--aura-crown);
   --color-aura-blep: var(--aura-blep);
+  --color-vintage-ink: var(--vintage-ink);
+  --color-vintage-sepia: var(--vintage-sepia);
+  --color-vintage-aura-angry: var(--vintage-aura-angry);
+  --color-vintage-aura-crying: var(--vintage-aura-crying);
+  --color-vintage-aura-love: var(--vintage-aura-love);
+  --color-vintage-aura-shock: var(--vintage-aura-shock);
+  --color-vintage-aura-whistle: var(--vintage-aura-whistle);
+  --color-glass-surface: var(--glass-surface);
+  --color-glass-card: var(--glass-card);
+  --color-glass-border: var(--glass-border);
+  --color-glass-text: var(--glass-text);
+  --color-glass-muted: var(--glass-muted);
+  --color-macos-emerald: var(--macos-emerald);
+  --color-macos-amber: var(--macos-amber);
+  --color-macos-coral: var(--macos-coral);
+  --color-macos-magenta: var(--macos-magenta);
+  --color-macos-pink: var(--macos-pink);
 }
 
 :root {
@@ -117,6 +134,23 @@
   --aura-whistle: oklch(0.62 0.23 292);
   --aura-crown: oklch(0.82 0.16 84);
   --aura-blep: oklch(0.72 0.2 12);
+  --vintage-ink: oklch(0.955 0.032 88);
+  --vintage-sepia: oklch(0.81 0.11 76);
+  --vintage-aura-angry: oklch(0.65 0.22 34);
+  --vintage-aura-crying: oklch(0.71 0.11 224);
+  --vintage-aura-love: oklch(0.66 0.21 14);
+  --vintage-aura-shock: oklch(0.85 0.15 86);
+  --vintage-aura-whistle: oklch(0.75 0.13 72);
+  --glass-surface: oklch(0.14 0.015 262);
+  --glass-card: oklch(0.22 0.016 262);
+  --glass-border: oklch(1 0 0 / 12%);
+  --glass-text: oklch(0.96 0.006 260);
+  --glass-muted: oklch(0.72 0.012 260);
+  --macos-emerald: oklch(0.77 0.17 156);
+  --macos-amber: oklch(0.8 0.16 74);
+  --macos-coral: oklch(0.67 0.2 24);
+  --macos-magenta: oklch(0.62 0.25 328);
+  --macos-pink: oklch(0.66 0.23 356);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -355,5 +389,205 @@
 .animate-notch-vein {
   animation: notch-vein-throb 0.65s ease-in-out infinite;
   transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes vintage-rubber-bounce {
+  0%, 100% {
+    transform: translateY(0px) scale(1, 1);
+  }
+  25% {
+    transform: translateY(1.1px) scale(1.045, 0.94);
+  }
+  55% {
+    transform: translateY(-1.2px) scale(0.965, 1.045);
+  }
+  80% {
+    transform: translateY(0.4px) scale(1.015, 0.985);
+  }
+}
+
+@keyframes vintage-brow-bob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-1.3px);
+  }
+}
+
+@keyframes vintage-mouth-chatter {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  40% {
+    transform: scaleY(1.14);
+  }
+  70% {
+    transform: scaleY(0.9);
+  }
+}
+
+@keyframes vintage-snout-twitch {
+  0%, 84%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  88% {
+    transform: translateY(-0.8px) rotate(-6deg);
+  }
+  94% {
+    transform: translateY(-0.4px) rotate(5deg);
+  }
+}
+
+@keyframes vintage-sob-shake {
+  0%, 100% {
+    transform: translateY(0px) scale(1, 1);
+  }
+  30% {
+    transform: translateY(1.5px) scale(1.07, 0.91);
+  }
+  65% {
+    transform: translateY(-0.8px) scale(0.95, 1.05);
+  }
+}
+
+@keyframes vintage-shock-pop {
+  0%, 100% {
+    transform: translateY(0px) scale(1, 1);
+  }
+  20% {
+    transform: translateY(-1.6px) scale(0.92, 1.12);
+  }
+  45% {
+    transform: translateY(0.6px) scale(1.06, 0.94);
+  }
+  70% {
+    transform: translateY(-0.8px) scale(0.97, 1.04);
+  }
+}
+
+@keyframes vintage-sleep-breathe {
+  0%, 100% {
+    transform: scale(1, 1) translateY(0px);
+  }
+  50% {
+    transform: scale(1.04, 0.95) translateY(1px);
+  }
+}
+
+@keyframes vintage-note-drift {
+  0% {
+    transform: translate(0px, 1px) rotate(-8deg) scale(0.85);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(3.5px, -5px) rotate(10deg) scale(1.05);
+    opacity: 0;
+  }
+}
+
+.animate-vintage-bounce {
+  animation: vintage-rubber-bounce 1.45s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+
+.animate-vintage-brow {
+  animation: vintage-brow-bob 1.45s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-vintage-mouth {
+  animation: vintage-mouth-chatter 1.45s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: top center;
+}
+
+.animate-vintage-snout {
+  animation: vintage-snout-twitch 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-vintage-sob {
+  animation: vintage-sob-shake 0.72s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+
+.animate-vintage-shock {
+  animation: vintage-shock-pop 0.65s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-vintage-breathe {
+  animation: vintage-sleep-breathe 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+
+.animate-vintage-note {
+  animation: vintage-note-drift 1.4s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes nook-eq-bar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.macos-wallpaper {
+  background-color: oklch(0.14 0.03 258);
+  background-image:
+    radial-gradient(ellipse 80% 55% at 18% 12%, oklch(0.38 0.13 248 / 0.65), transparent 62%),
+    radial-gradient(ellipse 68% 50% at 84% 18%, oklch(0.34 0.14 312 / 0.55), transparent 60%),
+    radial-gradient(ellipse 75% 60% at 52% 88%, oklch(0.32 0.11 198 / 0.45), transparent 65%),
+    linear-gradient(180deg, oklch(0.13 0.028 258) 0%, oklch(0.17 0.035 268) 100%);
+}
+
+.nook-notch-glass {
+  background: linear-gradient(
+    180deg,
+    var(--notch) 0px,
+    var(--notch) 38px,
+    color-mix(in oklch, var(--notch) 92%, transparent) 54px,
+    color-mix(in oklch, var(--glass-surface) 74%, transparent) 92px,
+    color-mix(in oklch, var(--glass-surface) 64%, transparent) 100%
+  );
+  backdrop-filter: blur(40px) saturate(180%);
+  box-shadow:
+    0 28px 64px -18px oklch(0 0 0 / 0.72),
+    0 8px 24px -8px oklch(0 0 0 / 0.5),
+    inset 0 -1px 0 0 oklch(1 0 0 / 0.16),
+    inset 1px 0 0 0 oklch(1 0 0 / 0.08),
+    inset -1px 0 0 0 oklch(1 0 0 / 0.08);
+}
+
+.nook-glass-card {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--glass-card) 58%, transparent) 0%,
+    color-mix(in oklch, var(--glass-surface) 44%, transparent) 100%
+  );
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.1);
+}
+
+.animate-nook-eq {
+  animation: nook-eq-bar 0.85s ease-in-out infinite;
   transform-origin: center;
 }
