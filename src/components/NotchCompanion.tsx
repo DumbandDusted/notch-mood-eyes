@@ -1,375 +1,253 @@
 import { useEffect, useRef, useState } from "react";
-import { type AuraKind, type NotchEmotionId } from "@/lib/notch-emotions";
-import { getPackEmotion, type NotchPackId } from "@/lib/notch-packs";
+import { Button } from "@/components/ui/button";
 import { NotchFace } from "@/components/NotchFace";
 import { VintageNotchFace } from "@/components/VintageNotchFace";
-
-interface NotchCompanionProps {
-  packId: NotchPackId;
-  emotion: NotchEmotionId;
-  side: "right" | "left";
-  locked: boolean;
-  onTriggerEmotion: (emotion: NotchEmotionId, gestureLabel: string, temporaryMs?: number) => void;
-  onToggleNeutralStyle: () => void;
-}
-
-function AuraBackdrop({ aura, isVintage }: { aura: AuraKind; isVintage: boolean }) {
-  if (aura === "none") return null;
-
-  if (aura === "angry") {
-    return (
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-4 -top-1 -bottom-4 rounded-b-[22px] blur-lg animate-notch-heat"
-        style={{
-          background: isVintage
-            ? "radial-gradient(ellipse at 50% 30%, var(--vintage-aura-angry) 0%, var(--vintage-sepia) 58%, transparent 82%)"
-            : "radial-gradient(ellipse at 50% 30%, var(--aura-angry-hot) 0%, var(--aura-angry-deep) 58%, transparent 82%)",
-        }}
-      />
-    );
-  }
-
-  if (aura === "crying") {
-    return (
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-4 -top-1 -bottom-5 rounded-b-[24px] blur-lg animate-notch-mist"
-        style={{
-          background: isVintage
-            ? "radial-gradient(ellipse at 50% 35%, var(--vintage-aura-crying) 0%, var(--vintage-sepia) 62%, transparent 84%)"
-            : "radial-gradient(ellipse at 50% 35%, var(--aura-crying) 0%, var(--aura-crying-deep) 55%, transparent 82%)",
-        }}
-      />
-    );
-  }
-
-  if (aura === "love") {
-    return (
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-4 -top-1 -bottom-4 rounded-b-[22px] blur-lg animate-notch-love"
-        style={{
-          background: isVintage
-            ? "radial-gradient(ellipse at 50% 28%, var(--vintage-aura-love) 0%, transparent 78%)"
-            : "radial-gradient(ellipse at 50% 28%, var(--aura-love) 0%, transparent 78%)",
-        }}
-      />
-    );
-  }
-
-  if (aura === "shock") {
-    return (
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-4 -top-1 -bottom-4 rounded-b-[22px] blur-md animate-notch-shock"
-        style={{
-          background: isVintage
-            ? "radial-gradient(ellipse at 50% 28%, var(--vintage-aura-shock) 0%, transparent 76%)"
-            : "radial-gradient(ellipse at 50% 28%, var(--aura-shock) 0%, transparent 76%)",
-        }}
-      />
-    );
-  }
-
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute -inset-x-4 -top-1 -bottom-4 rounded-b-[22px] blur-lg animate-notch-love"
-      style={{
-        background: isVintage
-          ? "radial-gradient(ellipse at 50% 28%, var(--vintage-aura-whistle) 0%, transparent 78%)"
-          : "radial-gradient(ellipse at 50% 28%, var(--aura-whistle) 0%, transparent 78%)",
-      }}
-    />
-  );
-}
+import { getPackEmotion } from "@/lib/notch-packs";
+import { HOLD_MS, TAP_WINDOW_MS, ringPhase, tapEmotion, timeLabel } from "@/lib/nook-state";
+import type { NookState } from "@/hooks/use-nook";
 
 export function NotchCompanion({
-  packId,
-  emotion,
-  side,
-  locked,
-  onTriggerEmotion,
-  onToggleNeutralStyle,
-}: NotchCompanionProps) {
-  const wingRef = useRef<HTMLDivElement | null>(null);
+  state,
+  onExpand,
+  expanded,
+}: {
+  state: NookState;
+  onExpand: () => void;
+  expanded: boolean;
+}) {
   const [gaze, setGaze] = useState({ x: 0, y: 0 });
-  const [isBlinking, setIsBlinking] = useState(false);
-  const [isPressed, setIsPressed] = useState(false);
-
-  const clickTimesRef = useRef<number[]>([]);
-  const singleClickTimerRef = useRef<number | null>(null);
-  const holdTimerRef = useRef<number | null>(null);
-  const holdTriggeredRef = useRef(false);
-  const dragStartRef = useRef<{ x: number; y: number; dist: number; flips: number; lastDir: number } | null>(null);
-  const lastMoveRef = useRef<{ x: number; y: number; t: number }>({ x: 0, y: 0, t: 0 });
-  const idleTimerRef = useRef<number | null>(null);
-  const isDraggingRef = useRef(false);
-
-  const isVintage = packId === "vintage-rubberhose";
-  const current = getPackEmotion(packId, emotion);
-  const wingWidthPx = 78 + current.wingExpandPx;
-
+  const [blink, setBlink] = useState(false);
+  const [clock, setClock] = useState("00:04");
+  const wingRef = useRef<HTMLButtonElement>(null);
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const taps = useRef(0);
+  const start = useRef<{ x: number; y: number; handled: boolean } | null>(null);
+  const hover = useRef({ x: 0, dir: 0, flips: 0, last: 0 });
+  const current = getPackEmotion(state.packId, state.emotion);
   useEffect(() => {
-    const resetIdle = () => {
-      if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
-      if (!locked) {
-        idleTimerRef.current = window.setTimeout(() => {
-          onTriggerEmotion("sleepy", "Idle timeout");
-        }, 12000);
-      }
-    };
-
-    const handlePointerMove = (e: PointerEvent) => {
-      resetIdle();
+    const move = (e: PointerEvent) => {
       const rect = wingRef.current?.getBoundingClientRect();
       if (!rect) return;
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const dx = e.clientX - cx;
-      const dy = e.clientY - cy;
-      const maxDist = Math.max(window.innerWidth * 0.36, 280);
-      const nx = Math.max(-1, Math.min(1, dx / maxDist));
-      const ny = Math.max(-0.5, Math.min(1, dy / (window.innerHeight * 0.45)));
-      setGaze({ x: nx, y: ny });
-
-      const now = performance.now();
-      const dt = Math.max(16, now - lastMoveRef.current.t);
-      const speed = Math.hypot(e.clientX - lastMoveRef.current.x, e.clientY - lastMoveRef.current.y) / dt;
-      const nearWing = Math.abs(dx) < rect.width * 0.9 && e.clientY < rect.bottom + 24;
-
-      if (!locked && !isDraggingRef.current && nearWing && speed > 3.2) {
-        onTriggerEmotion("shock", "Fast flick into side wing", 1800);
-      }
-      lastMoveRef.current = { x: e.clientX, y: e.clientY, t: now };
+      setGaze({
+        x: Math.max(
+          -1,
+          Math.min(1, (e.clientX - rect.left - rect.width / 2) / (window.innerWidth * 0.35)),
+        ),
+        y: Math.max(-0.5, Math.min(1, (e.clientY - 18) / (window.innerHeight * 0.45))),
+      });
     };
-
-    resetIdle();
-    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("pointermove", move, { passive: true });
+    const updateClock = () =>
+      setClock(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
+    updateClock();
+    const clockTimer = setInterval(updateClock, 30_000);
+    const blinkTimer = setInterval(() => setBlink(true), 4200);
     return () => {
-      window.removeEventListener("pointermove", handlePointerMove);
-      if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
-    };
-  }, [locked, onTriggerEmotion]);
-
-  useEffect(() => {
-    let blinkTimer = 0;
-    let closeTimer = 0;
-    const scheduleBlink = () => {
-      const delay = 2600 + Math.random() * 2800;
-      blinkTimer = window.setTimeout(() => {
-        setIsBlinking(true);
-        closeTimer = window.setTimeout(() => {
-          setIsBlinking(false);
-          scheduleBlink();
-        }, 135);
-      }, delay);
-    };
-    scheduleBlink();
-    return () => {
-      window.clearTimeout(blinkTimer);
-      window.clearTimeout(closeTimer);
+      window.removeEventListener("pointermove", move);
+      clearInterval(clockTimer);
+      clearInterval(blinkTimer);
+      if (hold.current) clearTimeout(hold.current);
+      if (tapTimer.current) clearTimeout(tapTimer.current);
     };
   }, []);
-
+  useEffect(() => {
+    if (!blink) return;
+    const timer = setTimeout(() => setBlink(false), 130);
+    return () => clearTimeout(timer);
+  }, [blink]);
   const clearHold = () => {
-    if (holdTimerRef.current) {
-      window.clearTimeout(holdTimerRef.current);
-      holdTimerRef.current = null;
-    }
+    if (hold.current) clearTimeout(hold.current);
+    hold.current = null;
   };
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button === 2) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setIsPressed(true);
-    isDraggingRef.current = true;
-    holdTriggeredRef.current = false;
-    dragStartRef.current = { x: e.clientX, y: e.clientY, dist: 0, flips: 0, lastDir: 0 };
-
-    clearHold();
-    holdTimerRef.current = window.setTimeout(() => {
-      holdTriggeredRef.current = true;
-      onTriggerEmotion("crying", "Long press hold", 3400);
-    }, 650);
+  const clearTaps = () => {
+    if (tapTimer.current) clearTimeout(tapTimer.current);
+    taps.current = 0;
   };
-
-  const handlePointerMoveOnNotch = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current || !dragStartRef.current) return;
-    const d = dragStartRef.current;
-    const stepX = e.clientX - d.x;
-    const stepY = e.clientY - d.y;
-    const moved = Math.hypot(stepX, stepY);
-
-    if (moved > 10) {
-      clearHold();
-    }
-
-    const dir = stepX > 6 ? 1 : stepX < -6 ? -1 : 0;
-    if (dir !== 0 && d.lastDir !== 0 && dir !== d.lastDir) {
-      d.flips += 1;
-    }
-    if (dir !== 0) d.lastDir = dir;
-    d.dist += Math.abs(e.movementX);
-
-    if (d.flips >= 2 || d.dist > 150) {
-      onTriggerEmotion("dizzy", "Fast scrub / rub", 3200);
-      d.flips = 0;
-      d.dist = 0;
-      holdTriggeredRef.current = true;
-    }
-  };
-
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    clearHold();
-    setIsPressed(false);
-    isDraggingRef.current = false;
-    const start = dragStartRef.current;
-    dragStartRef.current = null;
-    if (!start || holdTriggeredRef.current) return;
-
-    const dx = e.clientX - start.x;
-    const dy = e.clientY - start.y;
-    const absX = Math.abs(dx);
-    const absY = Math.abs(dy);
-
-    if (dy < -18 && absY > absX) {
-      onTriggerEmotion("crown", "Slide up into side wing", 3200);
-      return;
-    }
-    if (dy > 38 && absY > absX) {
-      onTriggerEmotion("blank", "Dragged away & dropped", 2800);
-      return;
-    }
-    if (absX > 36) {
-      onTriggerEmotion("whistle", "Slow slide across wing", 3000);
-      return;
-    }
-
-    const now = performance.now();
-    clickTimesRef.current = [...clickTimesRef.current.filter((t) => now - t < 650), now];
-    if (singleClickTimerRef.current) {
-      window.clearTimeout(singleClickTimerRef.current);
-      singleClickTimerRef.current = null;
-    }
-
-    if (clickTimesRef.current.length >= 3) {
-      clickTimesRef.current = [];
-      onTriggerEmotion("angry", "Rapid triple poke", 3600);
-      return;
-    }
-    if (clickTimesRef.current.length === 2) {
-      singleClickTimerRef.current = window.setTimeout(() => {
-        clickTimesRef.current = [];
-        onTriggerEmotion("hearts", "Double-click on side wing", 3200);
-      }, 220);
-      return;
-    }
-    singleClickTimerRef.current = window.setTimeout(() => {
-      clickTimesRef.current = [];
-      onTriggerEmotion("blep", "Single poke on side wing", 2600);
-    }, 240);
-  };
-
-  const isRight = side === "right";
-
+  const face = (
+    <Button
+      ref={wingRef}
+      variant="glass"
+      className={`notch-wing notch-face-wing relative h-[38px] w-[78px] rounded-none border-0 bg-notch p-1 text-notch-ink hover:bg-notch ${state.music && !state.sweat ? "notch-music-bop" : ""}`}
+      aria-label={`Companion: ${current.label}`}
+      title={state.reactionLabel}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        start.current = { x: e.clientX, y: e.clientY, handled: false };
+        clearHold();
+        if (e.pointerType !== "touch")
+          hold.current = setTimeout(() => {
+            if (start.current) start.current.handled = true;
+            clearTaps();
+            state.react("angry", "Click & hold · 500ms", 3600);
+          }, HOLD_MS);
+      }}
+      onPointerMove={(e) => {
+        if (start.current) {
+          if (Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 12) {
+            clearHold();
+            clearTaps();
+            if (!start.current.handled) {
+              state.react("whistle", "Swipe / rub", 3200);
+              start.current.handled = true;
+            }
+          }
+        } else {
+          const now = performance.now();
+          const h = hover.current;
+          const dx = e.clientX - h.x;
+          const dir = dx > 4 ? 1 : dx < -4 ? -1 : 0;
+          if (now - h.last > 800) h.flips = 0;
+          if (dir && h.dir && dir !== h.dir) h.flips++;
+          if (dir) {
+            h.dir = dir;
+            h.x = e.clientX;
+            h.last = now;
+          }
+          if (h.flips >= 3) {
+            state.react("whistle", "Cursor rub", 3200);
+            h.flips = 0;
+          }
+        }
+      }}
+      onPointerUp={() => {
+        clearHold();
+        const began = start.current;
+        start.current = null;
+        if (!began || began.handled) return;
+        if (tapTimer.current) clearTimeout(tapTimer.current);
+        taps.current++;
+        if (taps.current >= 3) {
+          clearTaps();
+          state.react("dizzy", "Triple tap", 3600);
+          return;
+        }
+        tapTimer.current = setTimeout(() => {
+          const count = taps.current;
+          taps.current = 0;
+          state.react(tapEmotion(count), count === 2 ? "Double tap / click" : "Single tap / click");
+        }, TAP_WINDOW_MS);
+      }}
+      onPointerCancel={() => {
+        clearHold();
+        clearTaps();
+        start.current = null;
+      }}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          state.react("blep", "A little hello");
+        }
+      }}
+    >
+      <span aria-hidden="true" className={`notch-wing-aura aura-${current.aura}`} />
+      <span className="notch-face-art relative z-10 flex w-[66px] items-center justify-center">
+        {state.packId === "vintage-rubberhose" ? (
+          <VintageNotchFace
+            emotion={state.emotion}
+            gazeX={gaze.x}
+            gazeY={gaze.y}
+            isBlinking={blink}
+          />
+        ) : (
+          <NotchFace emotion={state.emotion} gazeX={gaze.x} gazeY={gaze.y} isBlinking={blink} />
+        )}
+      </span>
+      {state.sweat && (
+        <svg
+          aria-label="Sweating"
+          viewBox="0 0 10 14"
+          className="notch-sweat absolute right-1 top-2 h-4 w-3 text-aura-shock"
+        >
+          <path d="M5 1 C4 4 1 7 1 9 A4 4 0 0 0 9 9 C9 6 6 3 5 1Z" fill="currentColor" />
+        </svg>
+      )}
+    </Button>
+  );
+  const status = (
+    <Button
+      variant="glass"
+      onClick={onExpand}
+      aria-label={expanded ? "Focus status" : "Expand Nook drawer"}
+      className="notch-wing flex h-[38px] w-[78px] rounded-none border-0 bg-notch p-1 font-mono text-xs tabular-nums text-glass-text hover:bg-notch"
+    >
+      {state.running || state.seconds !== state.minutes * 60 ? (
+        <span className="flex items-center gap-1.5">
+          <span
+            className={`h-1 w-1 rounded-full bg-macos-emerald ${state.running ? "animate-notch-love" : "opacity-40"}`}
+          />
+          {timeLabel(state.seconds)}
+        </span>
+      ) : state.music ? (
+        <span className="flex h-4 items-center gap-1" aria-label="Music playing">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <span
+              key={i}
+              className="eq-bar h-4 w-[3px] animate-nook-eq rounded-full bg-macos-pink"
+            />
+          ))}
+        </span>
+      ) : (
+        clock
+      )}
+    </Button>
+  );
+  const phase = ringPhase(state.seconds, state.mode);
+  const progress = state.seconds / (state.minutes * 60);
   return (
-    <div className="fixed inset-x-0 top-0 z-50 flex justify-center pointer-events-none">
-      <div className="relative flex h-[38px] items-start">
-        {/* Physical hardware notch dead-zone: always dead center, never renders screen pixels */}
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center">
+      <div
+        className={`dual-notch ring-${phase} relative flex h-[42px] w-[320px] items-start`}
+        data-emotion={state.emotion}
+        data-reaction={state.reactionLabel}
+      >
+        <div className="pointer-events-auto relative z-10 overflow-hidden rounded-bl-[16px]">
+          {state.side === "right" ? status : face}
+        </div>
         <div
+          data-testid="hardware-cutout"
           aria-hidden="true"
-          className={`relative z-20 flex h-[38px] w-[144px] items-center justify-center bg-notch sm:w-[164px] ${
-            isRight ? "rounded-bl-[16px]" : "rounded-br-[16px]"
-          }`}
-        >
-          {isRight ? (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 12 12"
-              className="pointer-events-none absolute top-0 -left-3 h-3 w-3 text-notch"
-            >
-              <path d="M 12 0 L 12 12 C 12 5.4 6.6 0 0 0 Z" fill="currentColor" />
-            </svg>
-          ) : (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 12 12"
-              className="pointer-events-none absolute top-0 -right-3 h-3 w-3 text-notch"
-            >
-              <path d="M 0 0 L 0 12 C 0 5.4 5.4 0 12 0 Z" fill="currentColor" />
-            </svg>
-          )}
-
-          <span className="h-2.5 w-2.5 rounded-full bg-notch-ink/10 ring-1 ring-notch-ink/15" />
+          className="relative z-20 h-[38px] w-[164px] shrink-0 bg-notch"
+        />
+        <div className="pointer-events-auto relative z-10 overflow-hidden rounded-br-[16px]">
+          {state.side === "right" ? face : status}
         </div>
-
-        {/* Tiny software companion wing on the visible screen area beside the physical notch */}
-        <div
-          className={`pointer-events-auto absolute top-0 z-10 ${
-            isRight ? "left-full" : "right-full"
-          }`}
-        >
-          <AuraBackdrop aura={current.aura} isVintage={isVintage} />
-
-          <div
-            ref={wingRef}
-            role="button"
-            tabIndex={0}
-            aria-label={`Notch side companion showing ${current.label} on the ${side} of the physical notch. Click, double-click, hold, slide, or rub to change expressions.`}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMoveOnNotch}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={() => {
-              clearHold();
-              setIsPressed(false);
-              isDraggingRef.current = false;
-            }}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              onToggleNeutralStyle();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                onTriggerEmotion("blep", "Keyboard poke", 2400);
-              }
-            }}
-            style={{ width: `${wingWidthPx}px` }}
-            className={`relative flex h-[38px] cursor-grab items-center justify-center bg-notch px-1.5 text-notch-ink shadow-md transition-[width,transform] duration-300 ease-out active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              isRight
-                ? "rounded-br-[16px] border-l border-notch-ink/10"
-                : "rounded-bl-[16px] border-r border-notch-ink/10"
-            }`}
+        {state.seconds < state.minutes * 60 || state.running ? (
+          <svg
+            aria-label={`Focus ring ${Math.round(progress * 100)} percent remaining`}
+            className={`notch-focus-ring pointer-events-none absolute inset-0 h-[42px] w-full ${!state.running ? "ring-paused" : ""}`}
+            viewBox="0 0 320 42"
           >
-            {isRight ? (
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 12 12"
-                className="pointer-events-none absolute top-0 -right-3 h-3 w-3 text-notch"
-              >
-                <path d="M 0 0 L 0 12 C 0 5.4 5.4 0 12 0 Z" fill="currentColor" />
-              </svg>
-            ) : (
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 12 12"
-                className="pointer-events-none absolute top-0 -left-3 h-3 w-3 text-notch"
-              >
-                <path d="M 12 0 L 12 12 C 12 5.4 6.6 0 0 0 Z" fill="currentColor" />
-              </svg>
-            )}
-
-            <div className={isPressed ? "w-full scale-[0.95] transition-transform duration-100" : "w-full transition-transform duration-150"}>
-              {isVintage ? (
-                <VintageNotchFace emotion={emotion} gazeX={gaze.x} gazeY={gaze.y} isBlinking={isBlinking} />
-              ) : (
-                <NotchFace emotion={emotion} gazeX={gaze.x} gazeY={gaze.y} isBlinking={isBlinking} />
-              )}
-            </div>
-          </div>
-        </div>
+            <defs>
+              <linearGradient id="focus-spectrum" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" className="ring-stop-one" />
+                <stop offset="50%" className="ring-stop-two" />
+                <stop offset="100%" className="ring-stop-one" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M1 1 V23 Q1 40 18 40 H302 Q319 40 319 23 V1"
+              fill="none"
+              stroke="url(#focus-spectrum)"
+              strokeWidth="1.5"
+              opacity=".18"
+            />
+            <path
+              data-testid="focus-ring-progress"
+              d="M1 1 V23 Q1 40 18 40 H302 Q319 40 319 23 V1"
+              fill="none"
+              stroke="url(#focus-spectrum)"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              pathLength="100"
+              strokeDasharray={`${progress * 100} 100`}
+              className="ring-progress"
+            />
+            <circle className="ring-bead" r="2" />
+          </svg>
+        ) : null}
       </div>
     </div>
   );

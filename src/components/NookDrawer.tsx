@@ -1,331 +1,311 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import {
   AlignLeft,
   Calendar,
   Check,
   ChevronUp,
-  ExternalLink,
+  Cpu,
   Inbox,
   LayoutGrid,
   Music2,
-  Pause,
-  Play,
   Plus,
-  Shuffle,
-  SkipBack,
-  SkipForward,
   Sparkles,
+  Trash2,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { NookFocusCard } from "@/components/NookFocusCard";
+import { NookControls } from "@/components/NookControls";
+import { NookMusic, useMockMusic } from "@/components/NookMusic";
+import { AgentsView, CalendarView, PrompterView, TrayView } from "@/components/NookViews";
+import type { NookState } from "@/hooks/use-nook";
 
-type NookTab = "nook" | "music" | "calendar" | "tray" | "prompter" | "agents";
-
-interface TodoItem {
-  id: string;
-  text: string;
-  done: boolean;
-}
-
-const INITIAL_TODOS: TodoItem[] = [
-  { id: "1", text: "Ship the v2 ring", done: false },
-  { id: "2", text: "Review spec D7", done: false },
-  { id: "3", text: "Instrument idle CPU", done: false },
-  { id: "4", text: "Tag v2-phase-1", done: false },
-  { id: "5", text: "Physical-screen pass", done: false },
-];
-
-const TABS: readonly { id: NookTab; label: string; icon: typeof LayoutGrid }[] = [
+const TABS = [
   { id: "nook", label: "Nook", icon: LayoutGrid },
   { id: "music", label: "Music", icon: Music2 },
   { id: "calendar", label: "Calendar", icon: Calendar },
   { id: "tray", label: "Tray", icon: Inbox },
   { id: "prompter", label: "Prompter", icon: AlignLeft },
   { id: "agents", label: "Agents", icon: Sparkles },
-];
+] as const;
+type NookTab = (typeof TABS)[number]["id"];
 
-interface NookDrawerProps {
-  onCollapse: () => void;
-  wingSlot: ReactNode;
-  side: "right" | "left";
-}
-
-export function NookDrawer({ onCollapse, wingSlot, side }: NookDrawerProps) {
+export function NookDrawer({ state, onCollapse }: { state: NookState; onCollapse: () => void }) {
   const [activeTab, setActiveTab] = useState<NookTab>("nook");
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isShuffle, setIsShuffle] = useState(false);
-  const [todos, setTodos] = useState<TodoItem[]>(INITIAL_TODOS);
-  const [newTodo, setNewTodo] = useState("");
-  const [addingTodo, setAddingTodo] = useState(false);
-
-  const toggleTodo = (id: string) => {
-    setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
-  };
-
-  const handleAddTodo = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newTodo.trim();
-    if (!trimmed) return;
-    setTodos((prev) => [{ id: String(Date.now()), text: trimmed, done: false }, ...prev]);
-    setNewTodo("");
-    setAddingTodo(false);
-  };
-
-  const remainingCount = todos.filter((t) => !t.done).length;
-
+  const [panel, setPanel] = useState<"guide" | "packs" | null>(null);
+  const [simulator, setSimulator] = useState(false);
+  const [todos, setTodos] = useState([
+    { id: 1, text: "Finish the little details", done: false },
+    { id: 2, text: "A moment of deep focus", done: false },
+    { id: 3, text: "Take a proper break", done: false },
+  ]);
+  const [task, setTask] = useState("");
+  const player = useMockMusic(state.music);
   return (
-    <div className="relative mx-auto w-[calc(100%-40px)] max-w-[784px] pt-0">
-      {/* Concave jet-black shoulder fillets connecting the drawer to the physical top screen bezel */}
+    <div className="relative mx-auto w-[calc(100%-40px)] max-w-[840px]">
       <svg
         aria-hidden="true"
         viewBox="0 0 18 18"
-        className="pointer-events-none absolute top-0 -left-[18px] h-[18px] w-[18px] text-notch"
+        className="pointer-events-none absolute -left-[18px] top-0 h-[18px] w-[18px] text-notch"
       >
-        <path d="M 18 0 L 18 18 C 18 8.1 9.9 0 0 0 Z" fill="currentColor" />
+        <path d="M18 0 V18 C18 8 10 0 0 0Z" fill="currentColor" />
       </svg>
       <svg
         aria-hidden="true"
         viewBox="0 0 18 18"
-        className="pointer-events-none absolute top-0 -right-[18px] h-[18px] w-[18px] text-notch"
+        className="pointer-events-none absolute -right-[18px] top-0 h-[18px] w-[18px] text-notch"
       >
-        <path d="M 0 0 L 0 18 C 0 8.1 8.1 0 18 0 Z" fill="currentColor" />
+        <path d="M0 0 V18 C0 8 8 0 18 0Z" fill="currentColor" />
       </svg>
-
-      <div className="nook-notch-glass relative overflow-hidden rounded-b-[32px] text-glass-text">
-        {/* Pure jet-black top 38px band hiding the physical hardware camera cutout */}
-        <div className="relative flex h-[38px] items-center justify-center px-5">
-          {/* Center physical hardware notch dead-zone (camera lens only, no screen pixels) */}
-          <div
-            aria-hidden="true"
-            className="flex h-full w-[144px] items-center justify-center sm:w-[164px]"
-          >
-            <span className="h-2.5 w-2.5 rounded-full bg-notch-ink/10 ring-1 ring-notch-ink/15" />
+      <div className="nook-notch-glass overflow-hidden rounded-b-[32px] text-glass-text">
+        <div className="h-12" aria-hidden="true" />
+        <div className="px-4 pb-4 sm:px-5">
+          <div className="flex items-center justify-between gap-2">
+            <NookControls state={state} panel={panel} setPanel={setPanel} />
+            <Button
+              variant="glass"
+              size="icon"
+              className="h-8 w-8 shrink-0 rounded-full"
+              aria-label="Collapse Nook drawer to notch"
+              title="Collapse"
+              onClick={onCollapse}
+            >
+              <ChevronUp />
+            </Button>
           </div>
-
-          {/* Animated companion sits strictly in the screen area beside the center camera cutout */}
-          <div
-            className={`absolute top-0 flex h-[38px] items-center ${
-              side === "right" ? "left-[calc(50%+86px)]" : "right-[calc(50%+86px)]"
-            }`}
-          >
-            {wingSlot}
-          </div>
-
-          <button
-            type="button"
-            onClick={onCollapse}
-            aria-label="Collapse Nook drawer to notch"
-            className="absolute right-4 inline-flex items-center gap-1 rounded-full bg-glass-text/8 px-2.5 py-1 text-[10px] font-medium text-glass-muted transition-colors hover:bg-glass-text/16 hover:text-glass-text"
-          >
-            <ChevronUp className="h-3 w-3" />
-            <span className="hidden sm:inline">Collapse</span>
-          </button>
-        </div>
-
-        {/* Smooth black-to-glass content area */}
-        <div className="px-4 pt-2 pb-3.5 sm:px-5">
-          {activeTab === "nook" ? (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-[206px_1fr_214px]">
-              {/* Left Column: Music Player */}
-              <div className="nook-glass-card flex flex-col justify-between gap-3 rounded-[20px] p-3.5">
-                <div className="flex items-start gap-3">
-                  <div
-                    className="relative h-16 w-16 shrink-0 rounded-[14px] shadow-md"
-                    style={{
-                      background:
-                        "linear-gradient(135deg, var(--macos-pink) 0%, var(--macos-magenta) 100%)",
-                    }}
-                  >
-                    <span className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-macos-coral text-glass-text shadow-sm ring-2 ring-notch/60">
-                      <Music2 className="h-2.5 w-2.5" />
+          {/* The control tray spans the menu, not the header action row. */}
+          {panel && (
+            <div className="contents">
+              <NookControlsTray state={state} panel={panel} setPanel={setPanel} />
+            </div>
+          )}
+          <div className="mt-4">
+            <section hidden={activeTab !== "nook"} aria-label="Nook dashboard">
+              <div className="nook-dashboard-grid grid gap-3">
+                <NookMusic state={state} player={player} />
+                <NookFocusCard state={state} />
+                <div className="nook-glass-card flex flex-col rounded-[18px] p-4">
+                  <div className="mb-3 flex justify-between">
+                    <h2 className="text-xs font-semibold">To-dos</h2>
+                    <span className="font-mono text-[10px] text-glass-muted">
+                      {todos.filter((todo) => !todo.done).length}
                     </span>
                   </div>
-                  <div className="min-w-0 pt-0.5">
-                    <p className="truncate text-xs font-semibold text-glass-text">
-                      {isPlaying ? "Midnight Glass" : "Not playing"}
-                    </p>
-                    <p className="mt-0.5 truncate text-[11px] text-glass-muted">
-                      {isPlaying ? "Nook Radio · Lo-fi" : "Apple Music"}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Equalizer pill */}
-                <div className="flex h-7 items-center justify-center gap-1.5 rounded-full bg-notch/35 px-3">
-                  {[0, 1, 2, 3, 4].map((bar) => (
-                    <span
-                      key={bar}
-                      className={`w-[3px] rounded-full bg-glass-text/55 transition-all ${
-                        isPlaying ? "h-4 animate-nook-eq bg-macos-pink" : "h-2.5"
-                      }`}
-                      style={isPlaying ? { animationDelay: `${bar * 0.12}s` } : undefined}
-                    />
-                  ))}
-                </div>
-
-                {/* Transport controls */}
-                <div className="flex items-center justify-center gap-3 rounded-full bg-glass-text/6 py-1.5">
-                  <button
-                    type="button"
-                    aria-label="Previous track"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-glass-muted transition-colors hover:bg-glass-text/10 hover:text-glass-text"
-                  >
-                    <SkipBack className="h-3.5 w-3.5 fill-current" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsPlaying((p) => !p)}
-                    aria-label={isPlaying ? "Pause music" : "Play music"}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-glass-text text-notch shadow-sm transition-transform hover:scale-105 active:scale-95"
-                  >
-                    {isPlaying ? (
-                      <Pause className="h-4 w-4 fill-current" />
-                    ) : (
-                      <Play className="ml-0.5 h-4 w-4 fill-current" />
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Next track"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-glass-muted transition-colors hover:bg-glass-text/10 hover:text-glass-text"
-                  >
-                    <SkipForward className="h-3.5 w-3.5 fill-current" />
-                  </button>
-                </div>
-
-                {/* Shuffle + Open micro-pills */}
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setIsShuffle((s) => !s)}
-                    aria-pressed={isShuffle}
-                    className={`inline-flex h-7 items-center justify-center gap-1.5 rounded-full text-[11px] font-medium transition-colors ${
-                      isShuffle
-                        ? "bg-glass-text/18 text-glass-text"
-                        : "bg-glass-text/7 text-glass-muted hover:bg-glass-text/12 hover:text-glass-text"
-                    }`}
-                  >
-                    <Shuffle className="h-3 w-3" />
-                    Shuffle
-                  </button>
-                  <button
-                    type="button"
-                    className="inline-flex h-7 items-center justify-center gap-1.5 rounded-full bg-glass-text/7 text-[11px] font-medium text-glass-muted transition-colors hover:bg-glass-text/12 hover:text-glass-text"
-                  >
-                    <ExternalLink className="h-3 w-3" />
-                    Open
-                  </button>
-                </div>
-              </div>
-
-              {/* Center Column: Telemetry + Focus Timer */}
-              <NookFocusCard />
-
-              {/* Right Column: To-dos */}
-              <div className="nook-glass-card flex flex-col justify-between rounded-[20px] p-3.5">
-                <div>
-                  <div className="mb-2.5 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-glass-text">To-dos</span>
-                    <span className="rounded-full bg-glass-text/10 px-2 py-0.5 font-mono text-[10px] tabular-nums text-glass-muted">
-                      {remainingCount}
-                    </span>
-                  </div>
-                  <ul className="space-y-1">
-                    {todos.slice(0, 5).map((item) => (
-                      <li key={item.id}>
-                        <button
-                          type="button"
-                          onClick={() => toggleTodo(item.id)}
-                          className="group flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-glass-text/8"
+                  <ul className="flex-1 space-y-1">
+                    {todos.map((todo) => (
+                      <li key={todo.id} className="flex items-center gap-1">
+                        <Button
+                          variant="glass"
+                          className="h-auto min-h-9 min-w-0 flex-1 justify-start whitespace-normal border-transparent bg-transparent p-1 text-left text-[11px]"
+                          aria-pressed={todo.done}
+                          onClick={() => {
+                            setTodos(
+                              todos.map((item) =>
+                                item.id === todo.id ? { ...item, done: !item.done } : item,
+                              ),
+                            );
+                            if (!todo.done) state.react("crown", "Task complete!");
+                          }}
                         >
                           <span
-                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                              item.done
-                                ? "border-macos-emerald bg-macos-emerald text-notch"
-                                : "border-glass-text/30 group-hover:border-glass-text/60"
-                            }`}
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${todo.done ? "border-macos-emerald bg-macos-emerald text-notch" : "border-glass-text/30"}`}
                           >
-                            {item.done && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                            {todo.done && <Check className="h-3 w-3" />}
                           </span>
-                          <span
-                            className={`truncate ${
-                              item.done ? "text-glass-muted/60 line-through" : "text-glass-text/90"
-                            }`}
-                          >
-                            {item.text}
+                          <span className={todo.done ? "text-glass-muted line-through" : ""}>
+                            {todo.text}
                           </span>
-                        </button>
+                        </Button>
+                        <Button
+                          variant="glass"
+                          size="icon"
+                          className="h-6 w-6 shrink-0 border-transparent bg-transparent text-glass-muted"
+                          aria-label={`Delete task ${todo.text}`}
+                          onClick={() => setTodos(todos.filter((item) => item.id !== todo.id))}
+                        >
+                          <Trash2 />
+                        </Button>
                       </li>
                     ))}
                   </ul>
-                </div>
-
-                {addingTodo ? (
-                  <form onSubmit={handleAddTodo} className="mt-2 flex items-center gap-1.5">
-                    <input
-                      type="text"
-                      value={newTodo}
-                      onChange={(e) => setNewTodo(e.target.value)}
-                      placeholder="New task…"
-                      autoFocus
-                      className="h-7 w-full rounded-full border border-glass-border bg-notch/50 px-2.5 text-xs text-glass-text placeholder:text-glass-muted/60 focus:outline-none focus:ring-1 focus:ring-macos-amber"
-                    />
-                    <button
-                      type="submit"
-                      className="inline-flex h-7 shrink-0 items-center justify-center rounded-full bg-macos-amber px-2.5 text-[11px] font-semibold text-notch"
-                    >
-                      Add
-                    </button>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setAddingTodo(true)}
-                    className="mt-2 inline-flex h-7 w-full items-center justify-center gap-1.5 rounded-full bg-glass-text/7 text-[11px] font-medium text-macos-amber transition-colors hover:bg-glass-text/12"
+                  <form
+                    className="mt-3 flex gap-1.5"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!task.trim()) return;
+                      setTodos([...todos, { id: Date.now(), text: task.trim(), done: false }]);
+                      setTask("");
+                    }}
                   >
-                    <Plus className="h-3 w-3" />
-                    Add a task
-                  </button>
-                )}
+                    <input
+                      aria-label="New task"
+                      className="nook-input w-full min-w-0"
+                      placeholder="Add a task…"
+                      value={task}
+                      onChange={(e) => setTask(e.target.value)}
+                    />
+                    <Button
+                      variant="glass"
+                      size="icon"
+                      className="h-8 w-8 shrink-0 text-macos-amber"
+                      aria-label="Add task"
+                      type="submit"
+                    >
+                      <Plus />
+                    </Button>
+                  </form>
+                </div>
               </div>
-            </div>
-          ) : (
-            <div className="nook-glass-card flex h-[238px] flex-col items-center justify-center rounded-[20px] text-center">
-              <p className="text-sm font-semibold capitalize text-glass-text">{activeTab}</p>
-              <p className="mt-1 max-w-xs text-xs text-glass-muted">
-                Frontend preview tab — switch back to Nook for the full Liquid Glass notch dashboard.
-              </p>
-            </div>
-          )}
-
-          {/* Bottom Liquid Glass Navigation Capsule */}
+            </section>
+            <section hidden={activeTab !== "music"} aria-label="Music player">
+              <NookMusic state={state} player={player} expanded />
+            </section>
+            <section hidden={activeTab !== "calendar"} className="nook-view" aria-label="Calendar">
+              <CalendarView state={state} />
+            </section>
+            <section hidden={activeTab !== "tray"} className="nook-view" aria-label="Tray">
+              <TrayView />
+            </section>
+            <section hidden={activeTab !== "prompter"} className="nook-view" aria-label="Prompter">
+              <PrompterView />
+            </section>
+            <section hidden={activeTab !== "agents"} className="nook-view" aria-label="Agents">
+              <AgentsView state={state} />
+            </section>
+          </div>
           <nav
             aria-label="Nook sections"
-            className="mt-3 flex justify-center overflow-x-auto"
+            className="nook-dock mt-4 flex items-center justify-between gap-1 rounded-full border border-glass-border bg-notch/70 p-1"
           >
-            <div className="inline-flex items-center gap-1 rounded-full border border-glass-border bg-notch/45 p-1">
-              {TABS.map(({ id, label, icon: Icon }) => {
-                const selected = activeTab === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setActiveTab(id)}
-                    aria-current={selected ? "page" : undefined}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition-all ${
-                      selected
-                        ? "bg-glass-text/16 text-glass-text shadow-[inset_0_1px_0_oklch(1_0_0/0.18)]"
-                        : "text-glass-muted hover:bg-glass-text/8 hover:text-glass-text"
-                    }`}
-                  >
-                    <Icon className="h-3 w-3 opacity-80" />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {TABS.map(({ id, label, icon: Icon }) => (
+              <Button
+                key={id}
+                variant="glass"
+                className={`nook-dock-tab h-9 flex-1 rounded-full border-transparent bg-transparent px-2 text-[11px] ${activeTab === id ? "nook-dock-active" : "text-glass-muted"}`}
+                aria-current={activeTab === id ? "page" : undefined}
+                title={label}
+                onClick={() => setActiveTab(id)}
+              >
+                <Icon />
+                <span>{label}</span>
+              </Button>
+            ))}
           </nav>
+          <div className="mt-3 flex items-center justify-between gap-2 text-[10px] text-glass-muted">
+            <span className="min-w-0 truncate" aria-live="polite">
+              {state.reactionLabel}
+            </span>
+            <Button
+              variant="glass"
+              size="sm"
+              className="h-6 shrink-0 border-0 bg-transparent px-1 text-[10px] text-glass-muted"
+              aria-expanded={simulator}
+              onClick={() => setSimulator(!simulator)}
+            >
+              <Cpu /> Mac states · demo
+            </Button>
+          </div>
+          {simulator && (
+            <section
+              aria-label="Mac state simulator"
+              className="mt-3 border-t border-glass-border pt-3"
+            >
+              <div className="grid grid-cols-2 gap-4">
+                <label className="text-[11px] text-glass-muted">
+                  CPU load · {state.cpu}%
+                  <input
+                    type="range"
+                    aria-label="Simulated CPU load"
+                    min={0}
+                    max={100}
+                    className="nook-range mt-2 w-full"
+                    value={state.cpu}
+                    onChange={(e) => state.setCpu(Number(e.target.value))}
+                  />
+                </label>
+                <label className="text-[11px] text-glass-muted">
+                  Battery · {state.battery}%
+                  <input
+                    type="range"
+                    aria-label="Simulated battery level"
+                    min={0}
+                    max={100}
+                    className="nook-range mt-2 w-full"
+                    value={state.battery}
+                    onChange={(e) => state.setBattery(Number(e.target.value))}
+                  />
+                </label>
+                <label
+                  className="flex items-center justify-between gap-2 text-[11px] text-glass-muted"
+                  htmlFor="charging"
+                >
+                  Charger connected
+                  <Switch
+                    id="charging"
+                    checked={state.charging}
+                    onCheckedChange={state.setCharging}
+                  />
+                </label>
+                <label
+                  className="flex items-center justify-between gap-2 text-[11px] text-glass-muted"
+                  htmlFor="calculator"
+                >
+                  Calculator open
+                  <Switch
+                    id="calculator"
+                    checked={state.calculator}
+                    onCheckedChange={state.setCalculator}
+                  />
+                </label>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  variant="glass"
+                  size="sm"
+                  onClick={() => state.react("shock", "A meeting in two minutes!")}
+                >
+                  Meeting soon
+                </Button>
+                <Button
+                  variant="glass"
+                  size="sm"
+                  onClick={() => state.react("crying", "Wi-Fi went away…")}
+                >
+                  Wi-Fi lost
+                </Button>
+                <Button
+                  variant="glass"
+                  size="sm"
+                  onClick={() => state.react("hearts", "Welcome back!")}
+                >
+                  Welcome back
+                </Button>
+                <Button
+                  variant="glass"
+                  size="sm"
+                  onClick={() => {
+                    state.setCpu(28);
+                    state.setBattery(61);
+                    state.setCharging(false);
+                    state.setCalculator(false);
+                    state.resume();
+                  }}
+                >
+                  Reset states
+                </Button>
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </div>
   );
+}
+
+function NookControlsTray(props: {
+  state: NookState;
+  panel: "guide" | "packs";
+  setPanel: (panel: "guide" | "packs" | null) => void;
+}) {
+  return <NookControls {...props} trayOnly />;
 }

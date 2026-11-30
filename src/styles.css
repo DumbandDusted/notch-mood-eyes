@@ -215,7 +215,8 @@
 }
 
 @keyframes notch-heat-pulse {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0.78;
     transform: scale(1);
   }
@@ -226,7 +227,8 @@
 }
 
 @keyframes notch-mist-drift {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0.65;
     transform: translateY(0px) scale(1);
   }
@@ -256,7 +258,8 @@
 }
 
 @keyframes notch-love-glow {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0.72;
     transform: scale(1);
   }
@@ -293,7 +296,8 @@
 }
 
 @keyframes notch-angry-shake {
-  0%, 100% {
+  0%,
+  100% {
     transform: translate(0px, 0px);
   }
   25% {
@@ -308,7 +312,8 @@
 }
 
 @keyframes notch-blep-wiggle {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0px) rotate(-3deg);
   }
   50% {
@@ -317,7 +322,8 @@
 }
 
 @keyframes notch-float {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0px);
   }
   50% {
@@ -326,7 +332,8 @@
 }
 
 @keyframes notch-vein-throb {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(0.92);
     opacity: 0.8;
   }
@@ -393,7 +400,8 @@
 }
 
 @keyframes vintage-rubber-bounce {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0px) scale(1, 1);
   }
   25% {
@@ -408,7 +416,8 @@
 }
 
 @keyframes vintage-brow-bob {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0px);
   }
   50% {
@@ -417,7 +426,8 @@
 }
 
 @keyframes vintage-mouth-chatter {
-  0%, 100% {
+  0%,
+  100% {
     transform: scaleY(1);
   }
   40% {
@@ -429,7 +439,9 @@
 }
 
 @keyframes vintage-snout-twitch {
-  0%, 84%, 100% {
+  0%,
+  84%,
+  100% {
     transform: translateY(0px) rotate(0deg);
   }
   88% {
@@ -441,7 +453,8 @@
 }
 
 @keyframes vintage-sob-shake {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0px) scale(1, 1);
   }
   30% {
@@ -453,7 +466,8 @@
 }
 
 @keyframes vintage-shock-pop {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0px) scale(1, 1);
   }
   20% {
@@ -468,7 +482,8 @@
 }
 
 @keyframes vintage-sleep-breathe {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(1, 1) translateY(0px);
   }
   50% {
@@ -542,7 +557,8 @@
 }
 
 @keyframes nook-eq-bar {
-  0%, 100% {
+  0%,
+  100% {
     transform: scaleY(0.35);
   }
   50% {
@@ -590,4 +606,225 @@
 .animate-nook-eq {
   animation: nook-eq-bar 0.85s ease-in-out infinite;
   transform-origin: center;
+}
+
+/* Nook interaction surfaces and perimeter tokens */
+:root {
+  --focus-cool-one: var(--macos-emerald);
+  --focus-cool-two: var(--aura-shock);
+  --focus-warm-one: var(--macos-amber);
+  --focus-warm-two: var(--macos-coral);
+  --focus-urgent-one: var(--macos-coral);
+  --focus-urgent-two: var(--macos-pink);
+  --focus-break-one: var(--aura-whistle);
+  --focus-break-two: var(--macos-magenta);
+  --dock-active-shadow: 0 0 0 1px var(--glass-text), 0 0 0 3px var(--aura-shock);
+  --album-art: linear-gradient(
+    145deg,
+    var(--macos-coral),
+    var(--macos-pink) 40%,
+    var(--aura-whistle)
+  );
+}
+.nook-album {
+  background: var(--album-art);
+  color: var(--glass-text);
+}
+.nook-input {
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  background: color-mix(in oklch, var(--notch) 35%, transparent);
+  color: var(--glass-text);
+  padding: 8px 10px;
+  font-size: 11px;
+  outline: none;
+}
+.nook-input:focus {
+  border-color: var(--aura-shock);
+}
+.nook-input::placeholder {
+  color: var(--glass-muted);
+}
+.nook-range {
+  height: 3px;
+  accent-color: var(--macos-emerald);
+  cursor: pointer;
+}
+.nook-view {
+  padding: 8px 0;
+  min-height: 290px;
+}
+.nook-dashboard-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.nook-dock-active {
+  background: color-mix(in oklch, var(--glass-text) 15%, transparent);
+  box-shadow: var(--dock-active-shadow);
+  color: var(--glass-text);
+}
+.nook-dock-tab {
+  gap: 7px;
+}
+.nook-battery {
+  appearance: none;
+  border: none;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.nook-battery::-webkit-progress-bar {
+  background: var(--glass-border);
+}
+.nook-battery::-webkit-progress-value {
+  background: var(--macos-amber);
+  border-radius: 4px;
+}
+.nook-battery::-moz-progress-bar {
+  background: var(--macos-amber);
+}
+.nook-mirror {
+  transform: scaleX(-1);
+}
+.notch-face-wing {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.notch-face-wing:active {
+  cursor: grabbing;
+}
+.notch-face-art > svg {
+  width: 66px;
+  height: 32px;
+}
+.notch-wing-aura {
+  position: absolute;
+  inset: 2px;
+  opacity: 0.35;
+  border-radius: 14px;
+  filter: blur(9px);
+  pointer-events: none;
+}
+.aura-angry {
+  background: var(--aura-angry-hot);
+  animation: notch-heat-pulse 1.15s infinite;
+}
+.aura-crying {
+  background: var(--aura-crying);
+  animation: notch-mist-drift 2.6s infinite;
+}
+.aura-love {
+  background: var(--aura-love);
+  animation: notch-love-glow 1.5s infinite;
+}
+.aura-shock {
+  background: var(--aura-shock);
+  animation: notch-shock-flash 0.55s infinite;
+}
+.aura-whistle {
+  background: var(--aura-whistle);
+  animation: notch-love-glow 1.5s infinite;
+}
+.eq-bar:nth-child(2n) {
+  animation-delay: -0.3s;
+}
+.eq-bar:nth-child(3n) {
+  animation-delay: -0.5s;
+}
+.ring-cool {
+  --ring-one: var(--focus-cool-one);
+  --ring-two: var(--focus-cool-two);
+}
+.ring-warm {
+  --ring-one: var(--focus-warm-one);
+  --ring-two: var(--focus-warm-two);
+}
+.ring-urgent {
+  --ring-one: var(--focus-urgent-one);
+  --ring-two: var(--focus-urgent-two);
+}
+.ring-break {
+  --ring-one: var(--focus-break-one);
+  --ring-two: var(--focus-break-two);
+}
+.ring-stop-one {
+  stop-color: var(--ring-one);
+  transition: stop-color 2s;
+}
+.ring-stop-two {
+  stop-color: var(--ring-two);
+  transition: stop-color 2s;
+}
+.ring-progress {
+  transition: stroke-dasharray 1s linear;
+  filter: drop-shadow(0 0 2px var(--ring-one));
+}
+.ring-bead {
+  fill: var(--glass-text);
+  filter: drop-shadow(0 0 3px var(--ring-two));
+  offset-path: path("M1 1 V23 Q1 40 18 40 H302 Q319 40 319 23 V1");
+  animation: ring-travel 8s linear infinite;
+}
+.ring-paused .ring-bead {
+  animation-play-state: paused;
+}
+.notch-sweat {
+  animation: notch-tear-drop 1.3s infinite;
+}
+.notch-music-bop .notch-face-art {
+  animation: music-bop 0.6s ease-in-out infinite;
+}
+@keyframes ring-travel {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes music-bop {
+  0%,
+  100% {
+    transform: translateY(1px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-1px) rotate(3deg);
+  }
+}
+@media (max-width: 740px) {
+  .nook-dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  }
+  .nook-dashboard-grid > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 480px) {
+  .nook-dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nook-dock-tab span {
+    display: none;
+  }
+  .nook-dock-tab {
+    flex: 1;
+    padding: 0;
+  }
+  .nook-dashboard-grid > :last-child {
+    grid-column: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.nook-expression-preview > svg {
+  width: 64px;
+  height: 32px;
 }

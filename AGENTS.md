@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Frontend architecture
+- Keep all timer, media, pack, system-demo, and emotion priority state in the shared useNook controller so collapse and tab changes never restart the companion or countdown.
+- Use Nook state rules for gesture thresholds and passive priorities so the guide and reaction engine stay consistent and testable.
+- Keep native OS, media, and agent behavior simulated in this frontend mock; no backend is needed for local demonstrations.
